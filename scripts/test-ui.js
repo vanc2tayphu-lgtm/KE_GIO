@@ -8,7 +8,7 @@ async function test(){
  Object.defineProperty(w,'crypto',{value:require('node:crypto').webcrypto});
  w.TextEncoder=TextEncoder;
  const el=id=>w.document.getElementById(id);
- const me={code:'100001',user_id:'abc',manager:true,name:'Test',subject:'Math'};
+ const me={code:'100001',login_code:'TP105',user_id:'abc',manager:true,name:'Test',subject:'Math'};
  let saved,credentials,changed,initial=false;
  Object.assign(w,{structuredClone,confirm:()=>false,KG_CONFIG:{url:'https://example.supabase.co',key:'test'},
  fetch:async(url,req)=>({ok:true,json:async()=>{
@@ -21,7 +21,7 @@ async function test(){
  if(url.includes('kg_monthly'))return [{teacher:me.code,month:'2026-09',actual:16,required:19}];
  throw Error(url);
  }}),alert:console.error});
- w.eval(read('cloud.js')+'\n'+read('app.js')+'\nwindow.testCloud=cloud;');
+ w.eval(read('accounts.js')+'\n'+read('cloud.js')+'\n'+read('app.js')+'\nwindow.testCloud=cloud;');
  el('loginEmail').value='someone@example.org';
  el('loginCode').value='test-only-123';
  await w.testCloud.login();
@@ -82,6 +82,42 @@ async function test(){
  }
  assert.equal(weeks.length,35);
  assert.equal(new Set(weeks).size,35);
+ assert(el('accountsBtn').hidden);
+ const calls=[];
+ const directory=[{code:'Admin',manager:true,login_code:'TP999',name:'Admin',user_id:'a'},
+   {...me,name:'Đỗ Văn A'}, {...me,login_code:'TP888',name:'Test B',user_id:null}];
+ el('accounts').showModal=()=>{};
+ w.setupAccounts({read:async()=>directory,api:async(path,data)=>{calls.push(data);return {ok:true};},authPassword:async()=> 'derived-value'});
+ el('accountsBtn').click();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(el('accountList').querySelectorAll('button').length,3);
+ el('accountSearch').value='do van';
+ el('accountSearch').oninput();
+ assert.equal(el('accountList').children.length,1);
+ const submit=()=>el('accountEdit').onsubmit({preventDefault(){}});
+ const setPassword=()=>{el('accountPassword').value=el('accountRepeat').value='0123';};
+ el('accountList').querySelector('.remove').click();
+ el('accountConfirm').value='TP888';
+ await submit();
+ assert.equal(calls.length,0);
+ el('accountConfirm').value='TP105';
+ await submit();
+ assert.equal(calls[0].p_expected,'abc');
+ assert(!('p_secret' in calls[0]));
+ el('accountList').querySelector('button').click();
+ setPassword();
+ await submit();
+ el('accountList').querySelector('[aria-label$="TP888"]').click();
+ setPassword();
+ await submit();
+ el('accountNew').click();
+ el('accountCode').value='TP1002';
+ el('accountName').value='New';
+ setPassword();
+ await submit();
+ assert.deepEqual(calls.map(c=>c.p_action),['delete','reset','reissue','create']);
+ assert.equal(calls[3].p_secret,'derived-value');
+ assert.equal(el('accountPassword').value,'');
  dom.window.close();
  console.log('DOM: login, save, restore, manager stats OK');
 }

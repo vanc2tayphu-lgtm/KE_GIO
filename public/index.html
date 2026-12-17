@@ -69,6 +69,7 @@
               <select id="monthSelect"></select>
             </label>
             <div id="cloudPanel" hidden>
+              <button id="accountsBtn" class="secondary" type="button" hidden>Quản lý tài khoản</button>
               <p id="cloudStatus" role="status"></p>
               <button class="secondary" id="reloadCloud" type="button">Tải lại từ Supabase</button>
               <select id="weekFilter" aria-label="Kỳ thống kê" hidden></select>
@@ -321,7 +322,35 @@
         </div>
       </div>
     </main>
+    <dialog id="accounts" aria-labelledby="accountsTitle">
+      <header><h2 id="accountsTitle">Quản lý tài khoản</h2><button id="accountsClose" class="secondary">Đóng</button></header>
+      <div id="directory">
+        <div class="accountTools">
+          <input type="search" id="accountSearch" aria-label="Tìm giáo viên" placeholder="Tìm tên, môn hoặc mã TP">
+          <button id="accountNew">Cấp tài khoản mới</button>
+        </div>
+        <p id="accountCount"></p>
+        <div id="accountList"></div>
+      </div>
+      <form id="accountEdit" hidden autocomplete="off">
+        <h3 id="accountAction"></h3>
+        <label>Mã đăng nhập<input id="accountCode" required maxlength="10" pattern="TP[0-9]{3,8}" placeholder="Ví dụ TP1001"></label>
+        <label>Họ tên<input id="accountName" required maxlength="120"></label>
+        <label>Môn / nhiệm vụ<input id="accountSubject" maxlength="100"></label>
+        <div id="accountPasswords">
+          <label>Mật khẩu mới (ít nhất 4 ký tự)<input id="accountPassword" type="password" autocomplete="new-password"></label>
+          <label>Nhập lại mật khẩu<input id="accountRepeat" type="password" autocomplete="new-password"></label>
+        </div>
+        <div id="accountDelete" hidden>
+          <p>Tài khoản đăng nhập sẽ bị xóa vĩnh viễn. Hồ sơ và các bảng kê đã lưu vẫn được giữ lại.</p>
+          <label>Nhập lại mã TP để xác nhận xóa<input id="accountConfirm" autocomplete="off"></label>
+        </div>
+        <div class="accountTools"><button type="button" class="secondary" id="accountCancel">Quay lại</button><button id="accountSubmit">Xác nhận</button></div>
+      </form>
+      <p id="accountMessage" role="status"></p>
+    </dialog>
     <script src="config.js"></script>
+    <script src="accounts.js"></script>
     <script src="cloud.js"></script>
     <script src="app.js"></script>
   </body>

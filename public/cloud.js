@@ -90,8 +90,7 @@ const cloud = window.KG_CONFIG?.url ? (() => {
     try {
       token=null;
       const code=els.loginEmail.value.trim().toUpperCase();
-      const teacher=rawTeacherSeed.find(row=>row.loginCode===code);
-      if(!teacher || !els.loginCode.value) throw Error('Mã giáo viên hoặc mật khẩu không đúng.');
+      if(!/^TP[0-9]{3,8}$/.test(code) || !els.loginCode.value) throw Error('Mã giáo viên hoặc mật khẩu không đúng.');
       const session=await authenticate(code,els.loginCode.value);
       token=session.access_token;
       if(session.user.app_metadata?.kg_enrolled && await api('/rest/v1/rpc/kg_initial',{})){
@@ -103,7 +102,8 @@ const cloud = window.KG_CONFIG?.url ? (() => {
         return;
       }
       [me]=await read('teachers?user_id=eq.'+session.user.id);
-      if(!me || me.code!==teacher.code || me.user_id!==session.user.id) {
+      const linkedCode=me?.login_code;
+      if(!me || linkedCode!==code || me.user_id!==session.user.id) {
         token=null;
         throw Error('Tài khoản chưa liên kết đúng hồ sơ. Vui lòng liên hệ quản trị viên.');
       }
@@ -115,6 +115,9 @@ const cloud = window.KG_CONFIG?.url ? (() => {
       applyLoggedInTeacher({id:'sb-'+session.user.id,teacherCode:me.code,name:me.name,subject:me.subject,email:''});
       updateAdminConfigVisibility(false);
       el('leaderSummaryBtn').style.display=me.manager?'':'none';
+      if(me.manager && me.code==='Admin' && code==='TP999') {
+        setupAccounts({api,read,authPassword});
+      }
       el('statsBtn').hidden=!me.manager;
       el('weekFilter').hidden=!me.manager;
       setLoginOverlayVisible(false);

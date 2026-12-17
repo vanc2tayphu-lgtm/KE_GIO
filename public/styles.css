@@ -1,3 +1,21 @@
+#accounts {width:min(720px,94vw);max-height:90dvh;padding:22px;border:0;border-radius:18px;color:var(--text);box-shadow:var(--shadow-lg)}
+#accounts::backdrop {background:#19133880}
+#accounts [hidden],#accountsBtn[hidden] {display:none!important}
+#accounts header,#accounts .accountTools,#accountList>div {display:flex;align-items:center;gap:10px;justify-content:space-between}
+#accounts h2 {margin:0;font-size:21px}
+#accounts .accountTools {margin-top:16px}
+#accounts input {min-width:0;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px}
+#accounts label {display:block;margin-top:12px}
+#accounts input[readonly] {background:var(--soft)}
+#accounts button {width:auto;white-space:nowrap;padding:9px 12px;font-size:14px}
+#accountList {max-height:51dvh;overflow:auto}
+#accountList>div {padding:12px 4px;border-top:1px solid #e6e1f2}
+#accountList>div>div {flex:1;overflow-wrap:anywhere}
+#accountList small {display:block;color:var(--muted);margin-top:4px}
+#accountCount,#accountMessage {font-size:14px}
+#accounts .remove,#accountDelete {color:var(--danger)}
+#accounts .danger {background:var(--danger);color:white}
+@media(max-width:530px){#accounts {padding:14px}#accountList>div,#accounts .accountTools {flex-wrap:wrap;justify-content:start}#accountList>div>div {flex-basis:100%}}
 :root {
   color-scheme: light;
   --bg: #ede8f5;
