@@ -314,6 +314,7 @@ function weeksForMonth(month) {
   const startYear = mm >= 8 ? year : year - 1;
   const weeks = getWeeksForYear(startYear);
 
+  if (cloud) return weeks.filter(w => w.start.startsWith(month));
   return weeks.filter((week) => week.start <= monthEndStr && week.end >= monthStartStr);
 }
 
@@ -369,7 +370,7 @@ function defaultEntries() {
 }
 
 function loadCurrentRecord() {
-  const saved = localStorage.getItem(storageKey());
+  const saved = cloud ? null : localStorage.getItem(storageKey());
   const expectedEntries = defaultEntries();
 
   if (saved) {
@@ -423,6 +424,7 @@ function loadCurrentRecord() {
 function saveCurrentRecord() {
   syncProfileFromInputs();
   syncSignerInputs();
+  if (cloud) return cloud.draft();
   localStorage.setItem(storageKey(), JSON.stringify(state));
 }
 
@@ -492,6 +494,7 @@ function switchViewTab(tabName) {
 }
 
 function logoutTeacher() {
+  if (cloud) { saveCurrentRecord(); location.reload(); return; }
   saveCurrentRecord();
   localStorage.removeItem(loginSessionKey());
   els.loginCode.value = "";
@@ -836,6 +839,7 @@ function applyLoggedInTeacher(teacher, securityCode = "") {
 }
 
 async function loginTeacher() {
+  if (cloud) return cloud.login();
   const url = googleScriptUrl();
   const email = els.loginEmail.value.trim();
   const securityCode = els.loginCode.value.trim();
@@ -1645,14 +1649,14 @@ function downloadBlob(blob, filename) {
 
 async function exportTeacherSummary() {
   saveCurrentRecord();
-  const teacher = { ...state.profile, id: state.teacherId };
+  const teacher = cloud ? (await cloud.summary(false))[0] : { ...state.profile, id: state.teacherId };
   const blob = await buildSummaryXlsxBlob([teacher], `THỐNG KÊ GIÁO VIÊN - ${state.profile.name || ""}`);
   downloadBlob(blob, `thong-ke-${state.profile.name || "giao-vien"}.xlsx`);
 }
 
 async function exportLeaderSummary() {
   saveCurrentRecord();
-  const googleSheetTeachers = await loadLeaderSummaryFromGoogleSheet();
+  const googleSheetTeachers = cloud ? await cloud.summary(true) : await loadLeaderSummaryFromGoogleSheet();
   if (!googleSheetTeachers) {
     alert(lastLeaderSummaryError || "Chưa tải được dữ liệu tổng hợp từ Google Sheet. Vui lòng kiểm tra Apps Script hoặc đăng nhập bằng tài khoản admin.");
     return;
@@ -1733,7 +1737,7 @@ function summaryWorksheetXml(teacherList, title) {
     set(`C${row}`, teacher.subject || "", 25);
     months.forEach((month, monthIndex) => {
       const monthly = teacher.monthly?.[month];
-      const record = monthly ? null : storedRecord(teacher.id, month);
+      const record = monthly || cloud ? null : storedRecord(teacher.id, month);
       const totals = monthly
         ? {
             actual: numberValue(monthly.actual),
@@ -1744,7 +1748,7 @@ function summaryWorksheetXml(teacherList, title) {
           ? calculateRecord(record).totals
           : { actual: 0, diff: 0 };
       const col = 4 + monthIndex * 3;
-      setN(`${colName(col)}${row}`, totals.actual || "", 8);
+      setN(`${colName(col)}${row}`, monthly ? totals.actual : totals.actual || "", 8);
       setN(`${colName(col + 1)}${row}`, monthly ? totals.surplus || "" : Math.max(totals.diff, 0) || "", 8);
       setN(`${colName(col + 2)}${row}`, monthly ? totals.shortage || "" : Math.max(-totals.diff, 0) || "", 8);
     });
@@ -1848,7 +1852,7 @@ function worksheetXml() {
   set("A7", "Phân công lớp dạy (cột 3) :", 5);
   set("E7", state.profile.assignment, 5);
   set("L7", "Tổng số tiết dạy :", 5);
-  setN("N7", lastWeekRegularTeaching, 5);
+  setN("N7", cloud ? totals.actual : lastWeekRegularTeaching, 5);
   set("A8", "Kiêm nhiệm :  (cột 7)", 5);
 
   set("B9", "TT", 7);
@@ -2256,6 +2260,7 @@ function escapeAttr(value) {
 
 
 async function changePasswordHandler() {
+  if (cloud) return cloud.changePassword();
   const url = googleScriptUrl();
   saveGoogleSheetUrl();
   if (!url) {
@@ -2445,7 +2450,7 @@ function init() {
   setSignerInputs();
   els.googleSheetUrl.value = normalizedGoogleScriptUrl(localStorage.getItem(googleSheetUrlKey()));
   localStorage.setItem(googleSheetUrlKey(), els.googleSheetUrl.value);
-  const session = getLoginSession();
+  const session = cloud ? null : getLoginSession();
   if (session?.teacher && session?.securityCode) {
     els.loginEmail.value = session.email || session.teacher.email || "";
     els.loginCode.value = session.securityCode || "";
@@ -2460,9 +2465,11 @@ function init() {
     renderAll();
   }
 
+  if (cloud) cloud.setup();
   els.monthSelect.addEventListener("change", () => {
     saveCurrentRecord();
     state.month = els.monthSelect.value;
+    if (cloud) return cloud.load();
     loadCurrentRecord();
     renderAll();
   });
@@ -2500,6 +2507,7 @@ function init() {
     saveBtn.textContent = "Đang gửi...";
     try {
       saveCurrentRecord();
+      if (cloud) return await cloud.save();
       const synced = await syncMonthlySummaryToGoogleSheet();
       alert(synced ? "Đã lưu bảng kê tháng này." : "Đã lưu trên máy, nhưng chưa gửi được lên Google Sheet.");
     } finally {

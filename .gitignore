@@ -16,3 +16,6 @@ Thumbs.db
 *.docx
 *.pdf
 tmp/
+.env*
+supabase/seed.private.sql
+supabase/accounts.private.sql

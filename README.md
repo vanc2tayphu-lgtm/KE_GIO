@@ -1,5 +1,31 @@
 # Kê giờ giáo viên
 
+## Chế độ Supabase — năm học 2026–2027
+
+Nguồn triển khai là public/. Không mở index.html ở thư mục gốc để thử Supabase.
+
+1. Chạy `npm ci`, `npm run seed`, `npm test`. Kiểm tra danh sách 63 dòng trong `supabase/seed.private.sql` với danh sách chính thức, kể cả tài khoản quản trị cũ. Đây là dữ liệu từ mã nguồn, chưa xác nhận còn công tác. Không đưa file này lên Git hoặc máy chủ web.
+2. Trên dự án Supabase đích, chạy một lần SQL trong `supabase/migrations/20261217000100_ke_gio.sql` rồi chạy `supabase/seed.private.sql` trong SQL Editor. Tệp seed bỏ qua mã đã tồn tại. Không chạy lại migration trên cơ sở dữ liệu đã tạo bảng.
+3. Giáo viên đăng nhập bằng mã TP và mật khẩu. Ví dụ TP105 ứng với hồ sơ 100001, định danh Auth nội bộ là tp105@kegio.tayphu.invalid. Không gửi thư tới định danh này. Quên mật khẩu cần quản trị viên hỗ trợ. Không dùng lại mật khẩu cũ trong Apps Script.
+
+   Chạy `node scripts/provision.js TP105 --check` để đối chiếu mã trước khi cấp. Công cụ chỉ dành cho dự án uttqgyywczlxplcukayr. Cấp riêng từng người bằng `node scripts/provision.js TP105` với SUPABASE_SECRET_KEY và KG_INITIAL_PASSWORD riêng cho từng tài khoản trong môi trường quản trị cục bộ. Không đưa hai biến này vào frontend, Git hoặc build. Xóa biến khỏi phiên sau khi dùng. Công cụ không sửa tài khoản có sẵn và không cấp quyền quản lý.
+
+   Nếu tạo thủ công trong Authentication, dùng đúng định danh nội bộ, xác nhận tài khoản trực tiếp. Chỉ liên kết UID đã xác minh do quản trị viên tạo, không tin tài khoản tự đăng ký theo địa chỉ. Thay hai giá trị mẫu bên dưới và kiểm tra đúng một dòng trả về. Chỉ đặt manager=true cho người được phép đọc toàn bộ hồ sơ, kể cả thông tin hệ số lương.
+
+```sql
+update public.kg_teachers
+set user_id = 'UID_TU_AUTHENTICATION'::uuid, manager = false
+where code = 'MA_HO_SO' and user_id is null
+returning code, name, manager;
+```
+
+4. Cấu hình biến môi trường build Vercel `SUPABASE_URL` dạng https://PROJECT.supabase.co và `SUPABASE_PUBLISHABLE_KEY` bắt đầu bằng sb_publishable_. Không dùng secret hoặc service_role. Build lại và phục vụ thư mục dist/. Thiếu cả hai biến sẽ dùng cấu hình công khai trong public/config.js của dự án ke-gio-tay-phu. Không chạy lại SQL tạo bảng trên dự án này. Kiểm tra dòng Supabase trên màn hình đăng nhập trước khi sử dụng.
+5. Thử một giáo viên và một quản lý. Nhập, lưu, đăng nhập lại, kiểm tra thống kê tuần, tháng và Excel. Bản nháp nằm trên trình duyệt, chỉ nút lưu mới ghi lên máy chủ. Nếu hết phiên hãy đăng nhập lại trên cùng trình duyệt. Khi có xung đột, sao lưu nội dung nháp trước khi chọn bản máy chủ. Tránh lưu nháp trên máy dùng chung.
+
+Tuần thuộc tháng bắt đầu. Lịch có 35 tuần dạy và ba tuần nghỉ/tổng kết. Giảm kiêm nhiệm hiện áp dụng cả tháng như công thức cũ. Các báo cáo dùng lần lưu mới nhất, chưa có bước phê duyệt. Không tự nhập bảng kê lịch sử, mật khẩu hay email cũ. Kiểm tra lịch, mức giảm và tổng hợp với nhà trường trước khi chốt. Dừng đường ghi Apps Script cũ sau khi chuyển chính thức.
+
+## Tài liệu Google Sheet cũ (chỉ tham khảo)
+
 Web app tĩnh để lập bảng kê giờ theo tháng cho giáo viên Trường THCS Tây Phú.
 
 ## Chức năng

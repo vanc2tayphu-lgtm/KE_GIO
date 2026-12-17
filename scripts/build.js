@@ -21,6 +21,14 @@ function copyDir(from, to) {
 try {
   fs.rmSync(output, { recursive: true, force: true });
   copyDir(source, output);
+  const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+  if (url || key) {
+    if (url !== "https://uttqgyywczlxplcukayr.supabase.co" || !key?.startsWith("sb_publishable_")) {
+      throw new Error("Expected SUPABASE_URL and a public sb_publishable_ key");
+    }
+    fs.writeFileSync(path.join(output, "config.js"), "window.KG_CONFIG = " + JSON.stringify({url,key}) + ";");
+  }
   console.log("Static app built to dist/");
 } catch (error) {
   console.error(error);

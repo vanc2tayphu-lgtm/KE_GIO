@@ -1,0 +1,186 @@
+// Supabase REST. The access token lives only in memory.
+const cloud = window.KG_CONFIG?.url ? (() => {
+  const {url,key} = window.KG_CONFIG;
+  let token, me, revision = null, baseline;
+  const el = id => document.getElementById(id);
+  async function api(path, data, method=data?'POST':'GET') {
+    const res = await fetch(url + path, {
+      method,
+      headers: {apikey:key, ...(token ? {Authorization:'Bearer '+token} : {}), 'Content-Type':'application/json'},
+      body: data && JSON.stringify(data), signal: AbortSignal.timeout(20000)
+    });
+    const value = await res.json();
+    if (!res.ok && path.startsWith('/auth/v1/token') && [400,401,422].includes(res.status)) throw Error('Mã giáo viên hoặc mật khẩu không đúng.');
+    if (!res.ok) throw Error(res.status===401 ? 'Phiên hết hạn. Đăng nhập lại.' : value.message || value.msg || 'Không thể kết nối Supabase');
+    return value;
+  }
+  const read = path => api('/rest/v1/kg_'+path);
+  function setup() {
+    localStorage.removeItem(loginSessionKey());
+    document.querySelector('.workspace').addEventListener('input', event => {
+      if (revision!==null && !event.target.closest('#cloudPanel') && event.target!==els.monthSelect) {
+        queueMicrotask(()=>{saveCurrentRecord(); notice('Đã nhập trên máy · Bấm lưu để cập nhật Supabase');});
+      }
+    });
+    document.querySelector('.login-heading p').textContent='Nhập mã giáo viên và mật khẩu được cấp.';
+    document.querySelector('#changePasswordOverlay .login-heading p').textContent='Dùng mật khẩu mới có ít nhất 10 ký tự.';
+    for(const id of ['loginCode','currentPasswordInput','newPasswordInput','confirmPasswordInput']){
+      el(id).removeAttribute('maxlength');
+      el(id).removeAttribute('inputmode');
+      el(id).placeholder='Nhập mật khẩu';
+    }
+    for(const id of ['loginEmail','loginCode']) el(id).addEventListener('keydown',event=>{
+      if(event.key==='Enter' && !event.isComposing) el('loginBtn').click();
+    });
+    for (const id of ['forgotLoginCodeBtn','leaderSummaryBtn']) el(id).style.display='none';
+    el('schoolYearSelect').value='2026-2027';
+    el('schoolYearSelect').disabled=true;
+    els.teacherName.readOnly=els.subject.readOnly=true;
+    setSyncStatus('Supabase · Quên mật khẩu vui lòng liên hệ quản trị viên.');
+    el('saveBtn').textContent='Lưu lên Supabase';
+    el('cloudPanel').hidden=false;
+    el('reloadCloud').onclick=()=> {
+      if(confirm('Tải lại từ máy chủ và thay thế nội dung đang nhập?')) load();
+    };
+    el('statsBtn').onclick=stats;
+    el('weekFilter').onchange=stats;
+  }
+  function authenticate(loginCode,password){
+    return api('/auth/v1/token?grant_type=password',{email:loginCode.toLowerCase()+'@kegio.tayphu.invalid',password});
+  }
+  async function changePassword(){
+    const button=el('submitChangePasswordBtn');
+    if(button.disabled) return;
+    button.disabled=true;
+    try{
+      const old=el('currentPasswordInput').value, next=el('newPasswordInput').value;
+      if(!old || next.length<10 || next===old) throw Error('Nhập mật khẩu hiện tại và mật khẩu khác có ít nhất 10 ký tự.');
+      if(next!==el('confirmPasswordInput').value) throw Error('Hai mật khẩu mới chưa khớp.');
+      const session=await authenticate(me.loginCode,old);
+      if(session.user.id!==me.user_id) throw Error('Sai tài khoản.');
+      token=session.access_token;
+      await api('/auth/v1/user',{password:next,current_password:old},'PUT');
+      if(me.initial){
+        token=null;
+        closeChangePasswordModal();
+        setSyncStatus('Đã đổi mật khẩu. Hãy đăng nhập lại bằng mật khẩu mới.','success');
+        return;
+      }
+      showChangePasswordStatus('Đã đổi mật khẩu.','success');
+    }catch(err){showChangePasswordStatus(err.message,'error');}
+    finally{
+      for(const id of ['currentPasswordInput','newPasswordInput','confirmPasswordInput']) el(id).value='';
+      button.disabled=false;
+    }
+  }
+  async function login() {
+    try {
+      token=null;
+      const code=els.loginEmail.value.trim().toUpperCase();
+      const teacher=rawTeacherSeed.find(row=>row.loginCode===code);
+      if(!teacher || !els.loginCode.value) throw Error('Mã giáo viên hoặc mật khẩu không đúng.');
+      const session=await authenticate(code,els.loginCode.value);
+      token=session.access_token;
+      if(session.user.app_metadata?.kg_enrolled && await api('/rest/v1/rpc/kg_initial',{})){
+        me={loginCode:code,user_id:session.user.id,initial:true};
+        els.loginCode.value='';
+        setSyncStatus('Đổi mật khẩu tạm trước khi mở bảng kê.');
+        openChangePasswordModal();
+        return;
+      }
+      [me]=await read('teachers?user_id=eq.'+session.user.id);
+      if(!me || me.code!==teacher.code || me.user_id!==session.user.id) {
+        token=null;
+        throw Error('Tài khoản chưa liên kết đúng hồ sơ. Vui lòng liên hệ quản trị viên.');
+      }
+      me.loginCode=code;
+      els.loginCode.value='';
+      applyLoggedInTeacher({id:'sb-'+session.user.id,teacherCode:me.code,name:me.name,subject:me.subject,email:''});
+      updateAdminConfigVisibility(false);
+      el('leaderSummaryBtn').style.display=me.manager?'':'none';
+      el('statsBtn').hidden=!me.manager;
+      el('weekFilter').hidden=!me.manager;
+      setLoginOverlayVisible(false);
+      await load();
+    } catch(err) {setSyncStatus(err.message,'error');}
+  }
+  const notice = message => el('cloudStatus').textContent=message;
+  async function load() {
+    const workspace=document.querySelector('.workspace');
+    workspace.inert=true;
+    revision=null;
+    state.profile={...teachers[0]};
+    state.entries=defaultEntries();
+    state.allowances=[];
+    state.timetable=structuredClone(defaultTimetable);
+    setProfileInputs();
+    renderAll();
+    el('statsOutput').replaceChildren();
+    el('weekFilter').replaceChildren(new Option('Cả tháng',''),...weeksForMonth(state.month).filter(w=>w.n).map(w=>new Option('Tuần '+w.n,w.start)));
+    notice('Đang tải bảng kê…');
+    try {
+      const [row]=await read('reports?teacher=eq.'+encodeURIComponent(me.code)+'&month=eq.'+state.month);
+      const draft=JSON.parse(localStorage.getItem(storageKey())||'null');
+      const keep=draft?.pending && confirm('Có bản nháp trên máy. Mở bản nháp thay cho dữ liệu máy chủ?');
+      if(draft?.pending && !keep) localStorage.removeItem(storageKey());
+      const body=keep?draft:row?.body;
+      revision=keep?draft.baseRevision:(row?.revision||0);
+      state.profile={...teachers[0],...body?.profile,...{name:me.name,subject:me.subject,teacherCode:me.code}};
+      state.entries=body?.entries||defaultEntries();
+      state.timetable=body?.timetable||structuredClone(defaultTimetable);
+      state.allowances=body?.allowances||[];
+      if(body?.signers) state.signers=body.signers;
+      setProfileInputs(); setSignerInputs(); renderAll();
+      syncProfileFromInputs(); syncSignerInputs();
+      baseline=keep ? null : JSON.stringify(state);
+      notice(keep?'Bản nháp trên máy':row?'Đã tải · phiên bản '+revision:'Chưa có bảng kê trên máy chủ');
+    } catch(err) { revision=null; notice(err.message+' · Hãy tải lại trước khi lưu.'); }
+    finally {workspace.inert=false;}
+  }
+  function draft() {
+    if(revision===null || !me) return;
+    if(JSON.stringify(state)===baseline) {
+      localStorage.removeItem(storageKey());
+      return;
+    }
+    localStorage.setItem(storageKey(),JSON.stringify({...state,pending:true,baseRevision:revision}));
+  }
+  async function save() {
+    if(revision===null) return alert('Cần tải lại dữ liệu trước khi lưu.');
+    const workspace=document.querySelector('.workspace');
+    workspace.inert=true;
+    try {
+      revision=await api('/rest/v1/rpc/kg_save',{p_month:state.month,p_revision:revision,p_body:state});
+      baseline=JSON.stringify(state);
+      localStorage.removeItem(storageKey());
+      notice('Đã lưu Supabase · phiên bản '+revision);
+    } catch(err) {notice(err.message); alert('Chỉ lưu nháp trên máy. '+err.message);}
+    finally {workspace.inert=false;}
+  }
+  async function summary(all) {
+    const filter=all?'':'&teacher=eq.'+encodeURIComponent(me.code);
+    const people=await read('teachers?order=name'+(all?'':'&code=eq.'+encodeURIComponent(me.code)));
+    const rows=await read('monthly?month=in.('+summaryMonths().join(',')+')'+filter);
+    return people.map(p=>({...p,teacherCode:p.code,monthly:Object.fromEntries(rows.filter(r=>r.teacher===p.code).map(r=>[r.month,r]))}));
+  }
+  async function stats() {
+    const month=state.month, week=el('weekFilter').value;
+    try {
+      const people=await read('teachers?order=name');
+      const rows=await read(week?'weekly?starts=eq.'+week:'monthly?month=eq.'+month);
+      if(month!==state.month || week!==el('weekFilter').value) return;
+      const table=document.createElement('table');
+      const add=values=>{const tr=table.insertRow(); values.forEach(v=>tr.insertCell().textContent=v);};
+      add(['Giáo viên','Dạy','ĐM','+/−']);
+      let actual=0, required=0;
+      for(const p of people) {
+        const r=rows.find(x=>x.teacher===p.code);
+        if(r){actual+=r.actual;required+=r.required;}
+        add(r?[p.name,r.actual,r.required,formatNumber(r.actual-r.required)]:[p.name,'Chưa lưu','','']);
+      }
+      add([rows.length+'/'+people.length+' đã lưu',formatNumber(actual),formatNumber(required),formatNumber(actual-required)]);
+      el('statsOutput').replaceChildren(table);
+    } catch(err){notice(err.message);}
+  }
+  return {setup,login,load,save,draft,summary,changePassword};
+})() : null;

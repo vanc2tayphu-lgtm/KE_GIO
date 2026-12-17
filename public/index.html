@@ -68,6 +68,13 @@
               Chọn tháng
               <select id="monthSelect"></select>
             </label>
+            <div id="cloudPanel" hidden>
+              <p id="cloudStatus" role="status"></p>
+              <button class="secondary" id="reloadCloud" type="button">Tải lại từ Supabase</button>
+              <select id="weekFilter" aria-label="Kỳ thống kê" hidden></select>
+              <button id="statsBtn" type="button" class="secondary" hidden>Thống kê toàn trường</button>
+              <div id="statsOutput" style="overflow:auto;max-height:360px;font-size:13px"></div>
+            </div>
             <label>
               Thời gian tuần kết thúc
               <select id="weekEndRuleSelect" title="Chọn ngày kết thúc tuần chung cho cả tháng">
@@ -314,6 +321,8 @@
         </div>
       </div>
     </main>
+    <script src="config.js"></script>
+    <script src="cloud.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
