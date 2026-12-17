@@ -23,7 +23,7 @@ const cloud = window.KG_CONFIG?.url ? (() => {
       }
     });
     document.querySelector('.login-heading p').textContent='Nhập mã giáo viên và mật khẩu được cấp.';
-    document.querySelector('#changePasswordOverlay .login-heading p').textContent='Dùng mật khẩu mới có ít nhất 10 ký tự.';
+    document.querySelector('#changePasswordOverlay .login-heading p').textContent='Mật khẩu mới tối thiểu 4 ký tự. Nên chọn mật khẩu riêng, khó đoán.';
     for(const id of ['loginCode','currentPasswordInput','newPasswordInput','confirmPasswordInput']){
       el(id).removeAttribute('maxlength');
       el(id).removeAttribute('inputmode');
@@ -45,8 +45,20 @@ const cloud = window.KG_CONFIG?.url ? (() => {
     el('statsBtn').onclick=stats;
     el('weekFilter').onchange=stats;
   }
-  function authenticate(loginCode,password){
-    return api('/auth/v1/token?grant_type=password',{email:loginCode.toLowerCase()+'@kegio.tayphu.invalid',password});
+  // Keep existing credentials unchanged. Short passwords use the same
+  // per-account derivation for sign-in, reauthentication and updates.
+  async function authPassword(loginCode,password){
+    const length=Array.from(password).length;
+    if(length<4 || !password.trim()) throw Error('Mật khẩu phải có ít nhất 4 ký tự.');
+    if(length>=8) return password;
+    const utf8=new TextEncoder();
+    const key=await crypto.subtle.importKey('raw',utf8.encode(password),'PBKDF2',false,['deriveBits']);
+    const salt=utf8.encode('kg:v1:'+url+':'+loginCode.toUpperCase());
+    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},key,256);
+    return 'Kg1!'+btoa(String.fromCharCode(...new Uint8Array(bits)));
+  }
+  async function authenticate(loginCode,password){
+    return api('/auth/v1/token?grant_type=password',{email:loginCode.toLowerCase()+'@kegio.tayphu.invalid',password:await authPassword(loginCode,password)});
   }
   async function changePassword(){
     const button=el('submitChangePasswordBtn');
@@ -54,12 +66,13 @@ const cloud = window.KG_CONFIG?.url ? (() => {
     button.disabled=true;
     try{
       const old=el('currentPasswordInput').value, next=el('newPasswordInput').value;
-      if(!old || next.length<10 || next===old) throw Error('Nhập mật khẩu hiện tại và mật khẩu khác có ít nhất 10 ký tự.');
+      const minimum=me.manager || me.initial ? 10 : 4;
+      if(!old || Array.from(next).length<minimum || next===old) throw Error('Nhập mật khẩu hiện tại và mật khẩu khác có ít nhất '+minimum+' ký tự.');
       if(next!==el('confirmPasswordInput').value) throw Error('Hai mật khẩu mới chưa khớp.');
       const session=await authenticate(me.loginCode,old);
       if(session.user.id!==me.user_id) throw Error('Sai tài khoản.');
       token=session.access_token;
-      await api('/auth/v1/user',{password:next,current_password:old},'PUT');
+      await api('/auth/v1/user',{password:await authPassword(me.loginCode,next),current_password:await authPassword(me.loginCode,old)},'PUT');
       if(me.initial){
         token=null;
         closeChangePasswordModal();
@@ -83,6 +96,7 @@ const cloud = window.KG_CONFIG?.url ? (() => {
       token=session.access_token;
       if(session.user.app_metadata?.kg_enrolled && await api('/rest/v1/rpc/kg_initial',{})){
         me={loginCode:code,user_id:session.user.id,initial:true};
+        document.querySelector('#changePasswordOverlay .login-heading p').textContent='Mật khẩu quản lý tối thiểu 10 ký tự.';
         els.loginCode.value='';
         setSyncStatus('Đổi mật khẩu tạm trước khi mở bảng kê.');
         openChangePasswordModal();
@@ -94,6 +108,9 @@ const cloud = window.KG_CONFIG?.url ? (() => {
         throw Error('Tài khoản chưa liên kết đúng hồ sơ. Vui lòng liên hệ quản trị viên.');
       }
       me.loginCode=code;
+      document.querySelector('#changePasswordOverlay .login-heading p').textContent=me.manager
+        ? 'Mật khẩu quản lý tối thiểu 10 ký tự.'
+        : 'Mật khẩu mới tối thiểu 4 ký tự. Nên chọn mật khẩu riêng, khó đoán.';
       els.loginCode.value='';
       applyLoggedInTeacher({id:'sb-'+session.user.id,teacherCode:me.code,name:me.name,subject:me.subject,email:''});
       updateAdminConfigVisibility(false);

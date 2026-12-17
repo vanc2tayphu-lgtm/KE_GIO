@@ -30,6 +30,17 @@ async function test(){
  const save=rev=>one("select kg_save('2026-09',$1,$2)",[rev,JSON.stringify(data)]);
  assert.equal(await one('select kg_initial()'),true);
  await assert.rejects(save(0),/đổi mật khẩu/);
+ await run('reset role');
+ await run(fs.readFileSync('supabase/migrations/20261217000300_optional_teacher_password.sql','utf8'));
+ await run('set role authenticated');
+ assert.equal(await one('select kg_initial()'),false);
+ await run('begin');
+ assert.equal(await save(0),1);
+ await run('rollback');
+ await run(`reset role; update kg_teachers set manager=true where code='t0'; set role authenticated`);
+ assert.equal(await one('select kg_initial()'),true);
+ await assert.rejects(save(0),/đổi mật khẩu/);
+ await run(`reset role; update kg_teachers set manager=false where code='t0'; set role authenticated`);
  await run(`reset role; update auth.users set encrypted_password='changed' where id='${ids[0]}'; set role authenticated`);
  assert.equal(await one('select kg_initial()'),false);
  assert.equal(await save(0),1);

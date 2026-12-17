@@ -5,6 +5,8 @@ const read=name=>fs.readFileSync('public/'+name,'utf8');
 async function test(){
  const dom=new JSDOM(read('index.html'),{url:'https://localhost/',runScripts:'outside-only'});
  const w=dom.window;
+ Object.defineProperty(w,'crypto',{value:require('node:crypto').webcrypto});
+ w.TextEncoder=TextEncoder;
  const el=id=>w.document.getElementById(id);
  const me={code:'100001',user_id:'abc',manager:true,name:'Test',subject:'Math'};
  let saved,credentials,changed,initial=false;
@@ -45,6 +47,20 @@ async function test(){
  el('newPasswordInput').value=el('confirmPasswordInput').value='test-only-456';
  await w.changePasswordHandler();
  assert.deepEqual(changed,['PUT','test-only-456']);
+ me.manager=false;
+ el('loginCode').value='test-only-456';
+ await w.testCloud.login();
+ assert.equal(el('changePasswordOverlay').classList.contains('hidden'),true);
+ for(const value of ['123','0123']){
+   el('currentPasswordInput').value='test-only-456';
+   el('newPasswordInput').value=el('confirmPasswordInput').value=value;
+   await w.changePasswordHandler();
+   if(value.length===3) assert.equal(changed[1],'test-only-456');
+ }
+ assert.match(changed[1],/^Kg1!/);
+ el('loginCode').value='0123';
+ await w.testCloud.login();
+ assert.equal(credentials.password,changed[1]);
  el('assignment').value='8B';
  el('saveBtn').click();
  await new Promise(resolve=>setImmediate(resolve));

@@ -2,6 +2,8 @@
 
 ## Chế độ Supabase — năm học 2026–2027
 
+Giáo viên có thể giữ mật khẩu ban đầu hoặc tự đổi trong ứng dụng. Mật khẩu mới tối thiểu 4 ký tự, quản lý tối thiểu 10. Với 4–7 ký tự, website dùng PBKDF2 theo mã đăng nhập và URL dự án trước khi gọi Auth. Đổi mật khẩu ngắn qua website để giữ cùng cách chuyển đổi. Bản SQL 20261217000300 áp dụng sau 20261217000200. Không cấp quyền quản lý cho người còn sử dụng mật khẩu chung.
+
 Nguồn triển khai là public/. Không mở index.html ở thư mục gốc để thử Supabase.
 
 1. Chạy `npm ci`, `npm run seed`, `npm test`. Kiểm tra danh sách 63 dòng trong `supabase/seed.private.sql` với danh sách chính thức, kể cả tài khoản quản trị cũ. Đây là dữ liệu từ mã nguồn, chưa xác nhận còn công tác. Không đưa file này lên Git hoặc máy chủ web.
