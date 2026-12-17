@@ -21,6 +21,9 @@ function copyDir(from, to) {
 try {
   fs.rmSync(output, { recursive: true, force: true });
   copyDir(source, output);
+  for (const file of ["pdfmake.min.js", "vfs_fonts.js"]) {
+    fs.copyFileSync(path.join(root, "node_modules", "pdfmake", "build", file), path.join(output, file));
+  }
   const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (url || key) {

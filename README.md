@@ -2,6 +2,10 @@
 
 ## Chế độ Supabase — năm học 2026–2027
 
+### Thống kê toàn trường
+
+Quản lý mở **Thống kê toàn trường**, chọn tháng rồi chọn **Cả tháng** hoặc một tuần. Dùng **Làm mới** để lấy số liệu mới nhất. Bảng chỉ cộng tiết trong các tuần dạy đã lưu, theo tháng bắt đầu tuần. Hồ sơ Admin không tính vào thống kê. Hồ sơ đã xóa đăng nhập vẫn được tính nếu có dữ liệu trong kỳ. Số thừa và thiếu được bù trừ trong kỳ của từng người trước khi cộng toàn trường. Xem trước và tải PDF dùng cùng bản A4, Excel giữ ô trống cho hồ sơ chưa lưu. Khi chạy cục bộ, phục vụ thư mục dist sau khi build để có đủ thư viện và phông chữ PDF.
+
 ### Quản lý tài khoản
 
 Chạy migration 20261217000400 sau các migration trước khi thiết lập dự án mới. Chỉ hồ sơ Admin liên kết đúng UID, có mã TP999 và cờ manager mới gọi được chức năng quản trị. Trong mục **Quản lý tài khoản**, tìm theo mã, tên hoặc môn. Dùng **Cấp tài khoản mới** với mã TP có 3–8 chữ số. Nếu đã có hồ sơ, dùng **Cấp lại tài khoản** để giữ liên kết với bảng kê. Đặt lại mật khẩu không hiển thị mật khẩu cũ. Xóa yêu cầu nhập lại mã và xóa tài khoản Auth vĩnh viễn, giữ hồ sơ và lịch sử kê giờ. Không cấp lại hồ sơ cho người khác. Nhật ký trong kg_private.account_events không chứa mật khẩu. Khi đặt lại mật khẩu, phiên cũ mất khả năng làm mới nhưng token đã cấp có thể còn hiệu lực tới khi hết hạn.

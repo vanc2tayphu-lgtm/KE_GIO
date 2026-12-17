@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Kê giờ giáo viên THCS Tây Phú</title>
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="reports.css" />
   </head>
   <body>
     <main class="app-shell">
@@ -72,9 +73,7 @@
               <button id="accountsBtn" class="secondary" type="button" hidden>Quản lý tài khoản</button>
               <p id="cloudStatus" role="status"></p>
               <button class="secondary" id="reloadCloud" type="button">Tải lại từ Supabase</button>
-              <select id="weekFilter" aria-label="Kỳ thống kê" hidden></select>
-              <button id="statsBtn" type="button" class="secondary" hidden>Thống kê toàn trường</button>
-              <div id="statsOutput" style="overflow:auto;max-height:360px;font-size:13px"></div>
+              <button id="statsBtn" type="button" class="primary-btn" hidden>Thống kê toàn trường</button>
             </div>
             <label>
               Thời gian tuần kết thúc
@@ -353,7 +352,30 @@
       </form>
       <p id="accountMessage" role="status"></p>
     </dialog>
+    <dialog id="schoolReport" aria-labelledby="reportTitle">
+      <header>
+        <div><small>THCS TÂY PHÚ · 2026–2027</small><h2 id="reportTitle">Giờ dạy toàn trường</h2></div>
+        <button id="reportClose" class="secondary">Đóng</button>
+      </header>
+      <div class="reportToolbar">
+        <label>Tháng<select id="reportMonth"></select></label>
+        <label>Tuần<select id="weekFilter"></select></label>
+        <button id="reportRefresh" class="secondary">Làm mới</button>
+        <div class="reportExports">
+          <button id="reportPreview" class="secondary">Xem trước</button>
+          <button id="reportExcel">Tải Excel</button>
+          <button id="reportPdf" class="primary-btn">Tải PDF</button>
+        </div>
+      </div>
+      <p id="reportInfo" role="status"></p>
+      <div id="statsOutput"></div>
+      <div id="pdfPanel" hidden>
+        <a id="pdfOpen" target="_blank" rel="noopener">Mở PDF trong thẻ mới</a>
+        <iframe title="Bản xem trước báo cáo A4" id="pdfFrame"></iframe>
+      </div>
+    </dialog>
     <script src="config.js"></script>
+    <script src="reports.js"></script>
     <script src="accounts.js"></script>
     <script src="cloud.js"></script>
     <script src="app.js"></script>

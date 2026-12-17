@@ -5,12 +5,15 @@
   "description": "Web app ke gio giao vien THCS Tay Phu, deployable on Vercel.",
   "scripts": {
     "build": "node scripts/build.js",
-    "test": "node scripts/test-db.js && node scripts/test-ui.js",
+    "test": "node scripts/test-db.js && node scripts/test-ui.js && node scripts/test-reports.js",
     "seed": "node scripts/seed.js"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
     "bcryptjs": "^3.0.3",
     "jsdom": "^26.1.0"
+  },
+  "dependencies": {
+    "pdfmake": "^0.2.20"
   }
 }

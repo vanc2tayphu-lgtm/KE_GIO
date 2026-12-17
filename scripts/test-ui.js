@@ -24,10 +24,10 @@ async function test(){
    revision=data.p_revision+1;
    return revision;
  }
- if(url.includes('kg_monthly'))return [{teacher:me.code,month:'2026-09',actual:16,required:19}];
+ if(url.includes('kg_weekly'))return [{teacher:me.code,month:'2026-09',starts:'2026-09-07',status:'teaching',actual:16,required:19}];
  throw Error(url);
  }}),alert:console.error});
- w.eval(read('accounts.js')+'\n'+read('cloud.js')+'\n'+read('app.js')+'\nwindow.testCloud=cloud;');
+ w.eval(read('accounts.js')+'\n'+read('reports.js')+'\n'+read('cloud.js')+'\n'+read('app.js')+'\nwindow.testCloud=cloud;');
  el('loginEmail').value='someone@example.org';
  el('loginCode').value='test-only-123';
  await w.testCloud.login();
@@ -94,8 +94,14 @@ async function test(){
  assert(regular().disabled && el('saveBtn').disabled);
  await w.testCloud.load();
  assert.equal(regular().value,'17');
+ el('schoolReport').showModal=()=>{};
  await el('statsBtn').onclick();
  assert.match(el('statsOutput').textContent,/1\/1/);
+ assert.equal(el('statsOutput').querySelectorAll('.schoolChart b').length,4);
+ el('weekFilter').selectedIndex=1;
+ await el('weekFilter').onchange();
+ assert.match(el('reportInfo').textContent,/Tuần 1 /);
+ assert.equal(el('statsOutput').querySelector('tfoot td:nth-child(8)').textContent,'3');
  const weeks=[];
  for(const option of el('monthSelect').options){
    el('monthSelect').value=option.value;

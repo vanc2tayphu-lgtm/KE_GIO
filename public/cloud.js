@@ -60,8 +60,6 @@ const cloud = window.KG_CONFIG?.url ? (() => {
     el('reloadCloud').onclick=()=> {
       if(confirm('Tải lại từ máy chủ và thay thế nội dung đang nhập?')) load();
     };
-    el('statsBtn').onclick=stats;
-    el('weekFilter').onchange=stats;
   }
   // Keep existing credentials unchanged. Short passwords use the same
   // per-account derivation for sign-in, reauthentication and updates.
@@ -137,7 +135,7 @@ const cloud = window.KG_CONFIG?.url ? (() => {
         setupAccounts({api,read,authPassword});
       }
       el('statsBtn').hidden=!me.manager;
-      el('weekFilter').hidden=!me.manager;
+      if(me.manager) setupSchoolReports(read);
       setLoginOverlayVisible(false);
       await load();
     } catch(err) {setSyncStatus(err.message,'error');}
@@ -157,8 +155,6 @@ const cloud = window.KG_CONFIG?.url ? (() => {
     state.timetable=structuredClone(defaultTimetable);
     setProfileInputs();
     renderAll();
-    el('statsOutput').replaceChildren();
-    el('weekFilter').replaceChildren(new Option('Cả tháng',''),...weeksForMonth(state.month).filter(w=>w.n).map(w=>new Option('Tuần '+w.n,w.start)));
     notice('Đang tải bảng kê…');
     try {
       const [row]=await read('reports?teacher=eq.'+encodeURIComponent(me.code)+'&month=eq.'+state.month);
@@ -210,25 +206,6 @@ const cloud = window.KG_CONFIG?.url ? (() => {
     const people=await read('teachers?order=name'+(all?'':'&code=eq.'+encodeURIComponent(me.code)));
     const rows=await read('monthly?month=in.('+summaryMonths().join(',')+')'+filter);
     return people.map(p=>({...p,teacherCode:p.code,monthly:Object.fromEntries(rows.filter(r=>r.teacher===p.code).map(r=>[r.month,r]))}));
-  }
-  async function stats() {
-    const month=state.month, week=el('weekFilter').value;
-    try {
-      const people=await read('teachers?order=name');
-      const rows=await read(week?'weekly?starts=eq.'+week:'monthly?month=eq.'+month);
-      if(month!==state.month || week!==el('weekFilter').value) return;
-      const table=document.createElement('table');
-      const add=values=>{const tr=table.insertRow(); values.forEach(v=>tr.insertCell().textContent=v);};
-      add(['Giáo viên','Dạy','ĐM','+/−']);
-      let actual=0, required=0;
-      for(const p of people) {
-        const r=rows.find(x=>x.teacher===p.code);
-        if(r){actual+=r.actual;required+=r.required;}
-        add(r?[p.name,r.actual,r.required,formatNumber(r.actual-r.required)]:[p.name,'Chưa lưu','','']);
-      }
-      add([rows.length+'/'+people.length+' đã lưu',formatNumber(actual),formatNumber(required),formatNumber(actual-required)]);
-      el('statsOutput').replaceChildren(table);
-    } catch(err){notice(err.message);}
   }
   return {setup,login,load,save,draft,summary,changePassword,refreshControls};
 })() : null;

@@ -1,0 +1,50 @@
+#schoolReport {width:min(1130px,96vw);max-height:94dvh;border:0;border-radius:18px;padding:24px;color:#172e49;box-shadow:var(--shadow-lg);background:#f8fafc}
+#schoolReport::backdrop {background:#101b35a6}
+#schoolReport [hidden],#statsBtn[hidden] {display:none!important}
+#schoolReport header,.reportToolbar,.reportExports {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#schoolReport header {justify-content:space-between}
+#schoolReport header small {font-weight:700;letter-spacing:.09em;color:#57409b}
+#schoolReport h2 {font-size:25px;margin:5px 0;color:#172e49}
+#schoolReport h3 {font-size:15px;margin:0 0 12px}
+.reportToolbar {align-items:end;margin-top:15px}
+.reportToolbar label {margin:0;display:grid;gap:5px;color:#465777;font-size:13px}
+.reportToolbar select {min-height:42px;background:white;color:#172e49;border-color:#cbd5e1;padding:7px;border-radius:8px}
+.reportExports {margin-left:auto}
+#schoolReport button {width:auto;white-space:nowrap}
+#schoolReport button:disabled {opacity:.5;cursor:wait}
+#reportExcel {color:white;background:#08755c}
+#reportInfo,.schoolNote {font-size:13px;line-height:1.5;color:#485a72;margin:14px 0}
+.schoolCards {display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.schoolCards>div,.schoolChart,.schoolDetails {background:white;border:1px solid #dbe3ed;border-radius:12px}
+.schoolCards>div {padding:15px;color:#40536b;font-size:14px}
+.schoolCards strong {display:block;margin-top:7px;font-size:25px;font-variant-numeric:tabular-nums}
+.schoolCards>div:first-child {background:#173656;color:white}
+.schoolCards>div:nth-child(3) strong {color:#08755c}
+.schoolCards>div:nth-child(4) strong {color:#ae4a1d}
+.schoolChart {margin-top:14px;padding:16px}
+.schoolChart>div {display:grid;grid-template-columns:70px 105px 1fr 85px;align-items:center;gap:8px;font-size:13px;margin:7px 0}
+.schoolChart strong {text-align:right}
+.schoolChart span {background:#edeaf7;border-radius:4px;overflow:hidden}
+.schoolChart i {display:block;background:#7155c6;height:10px;border-radius:4px}
+.noRecords {background:#fff5dd;padding:10px;border-radius:8px}
+.schoolDetails {overflow:auto;max-height:47dvh}
+.schoolDetails table {width:100%;min-width:830px;border-collapse:separate;border-spacing:0;font-size:14px;font-variant-numeric:tabular-nums}
+.schoolDetails :is(td,th) {text-align:right;padding:11px 9px;border:0;border-bottom:1px solid #e4ebf1;white-space:nowrap}
+.schoolDetails :is(td,th):is(:nth-child(2),:nth-child(3),:nth-child(4),:last-child){text-align:left}
+.schoolDetails th {position:sticky;top:0;background:#173656;color:white}
+.schoolDetails tbody tr:nth-child(even){background:#f5f8fc}
+.schoolDetails tfoot td {position:sticky;bottom:0;background:#d9f2eb;font-weight:bold}
+.schoolDetails .missing {color:#a04d13}
+#pdfFrame {display:block;width:100%;height:65dvh;border:0;margin-top:10px}
+@media(max-width:820px){
+  #schoolReport {padding:14px}
+  #schoolReport h2 {font-size:19px}
+  .reportExports {margin-left:0}
+  #schoolReport button {font-size:13px;padding:8px}
+  .reportToolbar label {flex:auto}
+  .schoolCards {grid-template-columns:repeat(2,1fr)}
+  .schoolCards>div:first-child {grid-column:span 2}
+  .schoolCards>div {padding:10px}
+  .schoolChart>div {grid-template-columns:57px 1fr 60px}
+  .schoolChart small {display:none}
+}
