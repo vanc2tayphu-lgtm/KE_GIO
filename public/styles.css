@@ -1245,6 +1245,13 @@ button.secondary:hover {
   gap: 8px;
 }
 
+.report-buttons {display:flex;gap:10px}
+.report-buttons button {flex:1;font-size:15px}
+.report-buttons button:disabled {cursor:default;opacity:.55;box-shadow:none}
+#reportStatus {text-align:center;color:var(--muted);line-height:1.4}
+#reportStatus:empty {display:none}
+.workspace .report-locked {opacity:1;color:var(--text);background:#f6f5fa;cursor:default}
+
 @media (max-width: 980px) {
   .content-bottom-panels {
     grid-template-columns: 1fr;

@@ -2,6 +2,17 @@
 const cloud = window.KG_CONFIG?.url ? (() => {
   const {url,key} = window.KG_CONFIG;
   let token, me, revision = null, baseline;
+  let editing=false;
+  function refreshControls(){
+    const locked=!editing || revision===null;
+    const fields='#assignment,#rankCode,#salaryLevel,#salaryCoeff,#positionAllowance,#weeklyNorm,#weekEndRuleSelect,#weekRows input,#weekRows select,#weekRows textarea,#allowanceList input,#allowanceList button,#addAllowance,#timetableRows input,#timetableRows textarea,#timetableRows select,#principalTitle,#principalName,#teamLeaderName';
+    document.querySelectorAll(fields).forEach(input=>{
+      input.disabled=locked;
+      input.classList.toggle('report-locked',locked);
+    });
+    el('saveBtn').disabled=locked || el('saveBtn').classList.contains('is-loading');
+    el('editBtn').disabled=revision===null || editing;
+  }
   const el = id => document.getElementById(id);
   async function api(path, data, method=data?'POST':'GET') {
     const res = await fetch(url + path, {
@@ -18,8 +29,8 @@ const cloud = window.KG_CONFIG?.url ? (() => {
   function setup() {
     localStorage.removeItem(loginSessionKey());
     document.querySelector('.workspace').addEventListener('input', event => {
-      if (revision!==null && !event.target.closest('#cloudPanel') && event.target!==els.monthSelect) {
-        queueMicrotask(()=>{saveCurrentRecord(); notice('Đã nhập trên máy · Bấm lưu để cập nhật Supabase');});
+      if (editing && revision!==null && !event.target.closest('#cloudPanel') && event.target!==els.monthSelect) {
+        queueMicrotask(()=>{saveCurrentRecord(); notice('Bản nháp trên máy · Nhấn Lưu để cập nhật.');});
       }
     });
     document.querySelector('.login-heading p').textContent='Nhập mã giáo viên và mật khẩu được cấp.';
@@ -37,7 +48,14 @@ const cloud = window.KG_CONFIG?.url ? (() => {
     el('schoolYearSelect').disabled=true;
     els.teacherName.readOnly=els.subject.readOnly=true;
     setSyncStatus('Supabase · Quên mật khẩu vui lòng liên hệ quản trị viên.');
-    el('saveBtn').textContent='Lưu lên Supabase';
+    el('editBtn').hidden=false;
+    el('editBtn').onclick=()=>{
+      if(revision===null || editing)return;
+      editing=true;
+      refreshControls();
+      notice('Đang sửa · Nhấn Lưu để cập nhật bảng kê.');
+      el('saveBtn').focus({preventScroll:true});
+    };
     el('cloudPanel').hidden=false;
     el('reloadCloud').onclick=()=> {
       if(confirm('Tải lại từ máy chủ và thay thế nội dung đang nhập?')) load();
@@ -124,11 +142,15 @@ const cloud = window.KG_CONFIG?.url ? (() => {
       await load();
     } catch(err) {setSyncStatus(err.message,'error');}
   }
-  const notice = message => el('cloudStatus').textContent=message;
+  function notice(message){
+    el('cloudStatus').textContent=message;
+    el('reportStatus').textContent=message;
+  }
   async function load() {
     const workspace=document.querySelector('.workspace');
     workspace.inert=true;
     revision=null;
+    editing=false;
     state.profile={...teachers[0]};
     state.entries=defaultEntries();
     state.allowances=[];
@@ -145,6 +167,7 @@ const cloud = window.KG_CONFIG?.url ? (() => {
       if(draft?.pending && !keep) localStorage.removeItem(storageKey());
       const body=keep?draft:row?.body;
       revision=keep?draft.baseRevision:(row?.revision||0);
+      editing=Boolean(keep || !row);
       state.profile={...teachers[0],...body?.profile,...{name:me.name,subject:me.subject,teacherCode:me.code}};
       state.entries=body?.entries||defaultEntries();
       state.timetable=body?.timetable||structuredClone(defaultTimetable);
@@ -153,12 +176,12 @@ const cloud = window.KG_CONFIG?.url ? (() => {
       setProfileInputs(); setSignerInputs(); renderAll();
       syncProfileFromInputs(); syncSignerInputs();
       baseline=keep ? null : JSON.stringify(state);
-      notice(keep?'Bản nháp trên máy':row?'Đã tải · phiên bản '+revision:'Chưa có bảng kê trên máy chủ');
+      notice(keep?'Bản nháp trên máy':row?'Đã lưu · Nhấn Sửa để chỉnh sửa bảng kê.':'Chưa có bảng kê · Nhập số tiết rồi nhấn Lưu.');
     } catch(err) { revision=null; notice(err.message+' · Hãy tải lại trước khi lưu.'); }
-    finally {workspace.inert=false;}
+    finally {refreshControls();workspace.inert=false;}
   }
   function draft() {
-    if(revision===null || !me) return;
+    if(revision===null || !me || !editing) return;
     if(JSON.stringify(state)===baseline) {
       localStorage.removeItem(storageKey());
       return;
@@ -167,15 +190,20 @@ const cloud = window.KG_CONFIG?.url ? (() => {
   }
   async function save() {
     if(revision===null) return alert('Cần tải lại dữ liệu trước khi lưu.');
+    if(!editing)return;
     const workspace=document.querySelector('.workspace');
     workspace.inert=true;
     try {
-      revision=await api('/rest/v1/rpc/kg_save',{p_month:state.month,p_revision:revision,p_body:state});
+      const previous=revision;
+      const result=await api('/rest/v1/rpc/kg_save',{p_month:state.month,p_revision:previous,p_body:state});
+      if(result!==previous+1)throw Error('Chưa xác nhận được phiên bản mới. Hãy tải lại.');
+      revision=result;
+      editing=false;
       baseline=JSON.stringify(state);
       localStorage.removeItem(storageKey());
-      notice('Đã lưu Supabase · phiên bản '+revision);
+      notice(previous?'Đã cập nhật bảng kê.':'Đã lưu bảng kê.');
     } catch(err) {notice(err.message); alert('Chỉ lưu nháp trên máy. '+err.message);}
-    finally {workspace.inert=false;}
+    finally {refreshControls();workspace.inert=false;}
   }
   async function summary(all) {
     const filter=all?'':'&teacher=eq.'+encodeURIComponent(me.code);
@@ -202,5 +230,5 @@ const cloud = window.KG_CONFIG?.url ? (() => {
       el('statsOutput').replaceChildren(table);
     } catch(err){notice(err.message);}
   }
-  return {setup,login,load,save,draft,summary,changePassword};
+  return {setup,login,load,save,draft,summary,changePassword,refreshControls};
 })() : null;

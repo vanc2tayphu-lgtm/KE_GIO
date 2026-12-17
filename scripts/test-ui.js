@@ -9,15 +9,21 @@ async function test(){
  w.TextEncoder=TextEncoder;
  const el=id=>w.document.getElementById(id);
  const me={code:'100001',login_code:'TP105',user_id:'abc',manager:true,name:'Test',subject:'Math'};
- let saved,credentials,changed,initial=false;
+ let saved,credentials,changed,initial=false,revision=0;
  Object.assign(w,{structuredClone,confirm:()=>false,KG_CONFIG:{url:'https://example.supabase.co',key:'test'},
  fetch:async(url,req)=>({ok:true,json:async()=>{
  if(url.endsWith('/auth/v1/user')){changed=[req.method,JSON.parse(req.body).password];return {};}
  if(url.includes('/auth/')){credentials=JSON.parse(req.body);return {user:{id:'abc',app_metadata:{kg_enrolled:true}},access_token:'test'};}
  if(url.includes('kg_initial'))return initial;
  if(url.includes('kg_teachers'))return [{...me}];
- if(url.includes('kg_reports'))return saved&&url.endsWith(saved.month)?[{revision:1,body:saved}]:[];
- if(url.includes('kg_save')){saved=JSON.parse(req.body).p_body;return 1;}
+ if(url.includes('kg_reports'))return saved&&url.endsWith(saved.month)?[{revision,body:structuredClone(saved)}]:[];
+ if(url.includes('kg_save')){
+   const data=JSON.parse(req.body);
+   assert.equal(data.p_revision,saved?.month===data.p_month?revision:0);
+   saved=data.p_body;
+   revision=data.p_revision+1;
+   return revision;
+ }
  if(url.includes('kg_monthly'))return [{teacher:me.code,month:'2026-09',actual:16,required:19}];
  throw Error(url);
  }}),alert:console.error});
@@ -61,6 +67,8 @@ async function test(){
  el('loginCode').value='0123';
  await w.testCloud.login();
  assert.equal(credentials.password,changed[1]);
+ assert.equal(el('saveBtn').textContent,'Lưu');
+ assert(el('editBtn').disabled && !el('saveBtn').disabled);
  el('assignment').value='8B';
  el('saveBtn').click();
  await new Promise(resolve=>setImmediate(resolve));
@@ -69,6 +77,23 @@ async function test(){
  el('assignment').value='';
  await w.testCloud.load();
  assert.equal(el('assignment').value,'8B');
+ const regular=()=>el('weekRows').querySelector('[data-field="regular"]');
+ assert(regular().disabled && el('assignment').disabled && el('saveBtn').disabled);
+ assert(!el('monthSelect').disabled && !el('exportBtn').disabled);
+ el('editBtn').click();
+ assert(!regular().disabled && !el('saveBtn').disabled);
+ regular().value='17';
+ regular().dispatchEvent(new w.Event('input',{bubbles:true}));
+ regular().dispatchEvent(new w.Event('change',{bubbles:true}));
+ await new Promise(resolve=>setImmediate(resolve));
+ el('saveBtn').click();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(revision,2);
+ assert.equal(Number(saved.entries[0].regular),17);
+ assert.match(el('reportStatus').textContent,/Đã cập nhật/);
+ assert(regular().disabled && el('saveBtn').disabled);
+ await w.testCloud.load();
+ assert.equal(regular().value,'17');
  await el('statsBtn').onclick();
  assert.match(el('statsOutput').textContent,/1\/1/);
  const weeks=[];

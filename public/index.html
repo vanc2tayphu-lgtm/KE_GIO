@@ -216,7 +216,11 @@
               </div>
 
               <div class="actions content-actions">
-                <button id="saveBtn" class="primary-btn" type="button">Lưu bảng kê tháng này</button>
+                <div class="report-buttons">
+                  <button id="editBtn" class="secondary" type="button" hidden>Sửa</button>
+                  <button id="saveBtn" class="primary-btn" type="button">Lưu</button>
+                </div>
+                <small id="reportStatus" role="status"></small>
                 <button id="printBtn" class="secondary" type="button">In / Xuất PDF</button>
                 <button id="exportBtn" class="secondary" type="button">Xuất Excel (.xlsx)</button>
                 <button id="teacherSummaryBtn" class="secondary" type="button">Xuất bảng tổng hợp cá nhân</button>

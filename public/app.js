@@ -1621,6 +1621,7 @@ function renderAll() {
   renderWeeks();
   renderTimetable();
   renderPreview();
+  if (cloud) cloud.refreshControls();
 }
 
 function resetForSelection() {
@@ -2504,7 +2505,7 @@ function init() {
     const originalText = saveBtn.textContent;
     saveBtn.disabled = true;
     saveBtn.classList.add("is-loading");
-    saveBtn.textContent = "Đang gửi...";
+    saveBtn.textContent = "Đang lưu…";
     try {
       saveCurrentRecord();
       if (cloud) return await cloud.save();
@@ -2514,6 +2515,7 @@ function init() {
       saveBtn.disabled = false;
       saveBtn.classList.remove("is-loading");
       saveBtn.textContent = originalText;
+      if (cloud) cloud.refreshControls();
     }
   });
   document.querySelector("#printBtn").addEventListener("click", () => {
